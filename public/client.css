@@ -1,0 +1,50 @@
+/* src/styles.module.css */
+body {
+  margin: 24px;
+  font: 14px / 1.4 system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue;
+}
+
+.row_rq_3Wg {
+  margin: 8px 0;
+}
+
+.todo_rq_3Wg {
+  display: flex;
+  align-items:  center;
+  gap: 8px;
+}
+
+.rm_rq_3Wg {
+  background: #eee;
+  border: 0;
+  padding: 2px 6px;
+}
+
+.button_rq_3Wg {
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.primary_rq_3Wg {
+  color: #fff;
+  background: #4169e1;
+}
+
+.secondary_rq_3Wg {
+  color: #333;
+  background: #eee;
+}
+
+.todo_rq_3Wg {
+  display: flex;
+  border-bottom: 1px solid #eee;
+  align-items:  center;
+  gap: 8px;
+  padding: 6px;
+}
+
+.rm_rq_3Wg {
+  background: #eee;
+  border: 0;
+  padding: 2px 6px;
+}
