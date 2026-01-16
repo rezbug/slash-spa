@@ -1,27 +1,58 @@
 // apps/playground/scripts/dev.ts
 import { cssModuleTypesPlugin } from "../plugins/css-types";
 import { watch as fsWatch } from "node:fs";
-import { stat, readdir, writeFile } from "node:fs/promises";
+import { stat, readdir, writeFile, cp, rm, mkdir } from "node:fs/promises";
 import { resolve, join, extname, basename } from "node:path";
+import type { BunPlugin } from "bun";
 
 type BuildConfig = Parameters<typeof Bun.build>[0];
 
-const buildConfig = {
-  entrypoints: ["src/client.ts"],
-  outdir: "public",
-  splitting: true,
-  sourcemap: "inline",
-  minify: false,
-  format: "esm",
-  plugins: [cssModuleTypesPlugin({ verbose: true })],
-} satisfies BuildConfig;
+const ROOT = resolve(import.meta.dir, "..");
+const DIST = resolve(ROOT, "dist");
+const PUBLIC = resolve(ROOT, "public");
+const SRC = resolve(ROOT, "src");
+const MANIFEST = join(DIST, ".css-dev.json");
 
-const PUBLIC = resolve(new URL("../public", import.meta.url).pathname);
-const MANIFEST = join(PUBLIC, ".css-dev.json");
-const SRC = resolve(new URL("../src", import.meta.url).pathname);
+// Plugin para resolver "slash" para o código fonte TypeScript em desenvolvimento
+const resolveSlashSourcePlugin: BunPlugin = {
+  name: "resolve-slash-source",
+  setup(build) {
+    build.onResolve({ filter: /^slash$/ }, () => {
+      return {
+        path: resolve(import.meta.dir, "../../slash/src/index.ts"),
+      };
+    });
+  },
+};
+
+const buildConfig = {
+  entrypoints: [resolve(SRC, "client.ts")],
+  outdir: DIST,
+  splitting: true,
+  sourcemap: "inline", // sourcemaps inline para debug no browser
+  minify: false, // código legível em desenvolvimento
+  format: "esm",
+  naming: {
+    entry: "[dir]/[name].[ext]", // nomes legíveis (sem hash)
+    chunk: "[dir]/[name].[ext]",
+    asset: "[dir]/[name].[ext]",
+  },
+  external: [],
+  plugins: [resolveSlashSourcePlugin, cssModuleTypesPlugin({ verbose: true })],
+  define: {
+    "process.env.NODE_ENV": JSON.stringify("development"),
+    __DEV__: "true", // flag útil para código condicional
+  },
+} satisfies BuildConfig;
 
 // extensões que disparam rebuild (ignora .d.ts)
 const VALID_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".css"]);
+
+// Inicializar dist/ e copiar arquivos estáticos
+console.log("[dev] Initializing dist/...");
+await rm(DIST, { recursive: true, force: true });
+await mkdir(DIST, { recursive: true });
+await cp(PUBLIC, DIST, { recursive: true });
 
 await buildOnce("initial");
 
@@ -83,9 +114,38 @@ async function* walk(dir: string): AsyncGenerator<string> {
 
 // roda a build, escreve manifest com os CSS gerados
 async function buildOnce(tag: string) {
+  const startTime = performance.now();
   const result = await Bun.build(buildConfig);
+
+  if (!result.success) {
+    console.error(`[playground] ❌ Build failed ${tag ? `(${tag})` : ""}:`);
+    for (const log of result.logs) {
+      console.error(log);
+    }
+    return;
+  }
+
   await writeCssManifestFromOutputs(result?.outputs ?? []);
-  console.log(`[playground] client built ${tag ? `(${tag})` : ""}`);
+
+  // Copiar arquivos estáticos após cada build
+  if (tag !== "initial") {
+    await cp(PUBLIC, DIST, { recursive: true, force: true });
+  }
+
+  const elapsed = (performance.now() - startTime).toFixed(0);
+  const totalSize = result.outputs.reduce((sum, o) => sum + (o.size || 0), 0);
+  const sizeKB = (totalSize / 1024).toFixed(1);
+
+  console.log(`[playground] ✓ client built ${tag ? `(${tag})` : ""} in ${elapsed}ms (${sizeKB}KB)`);
+
+  // Log detalhado dos arquivos gerados (útil para debug)
+  if (tag === "initial") {
+    for (const output of result.outputs) {
+      const name = basename(output.path);
+      const size = ((output.size || 0) / 1024).toFixed(1);
+      console.log(`  - ${name} (${size}KB)`);
+    }
+  }
 }
 
 async function writeCssManifestFromOutputs(outputs: any[]) {

@@ -1,5 +1,5 @@
 // ⚠️ gerado automaticamente por slash-css-types (Bun plugin)
-// Fonte: /home/vaziu/Projetos/wslash/apps/playground/src/styles.module.css
+// Fonte: /home/dev/Projetos/slash-meta/packages/slash-spa/src/styles.module.css
 declare const styles: {
   readonly "button": string;
   readonly "primary": string;

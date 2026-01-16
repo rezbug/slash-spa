@@ -1,7 +1,7 @@
 // apps/playground/src/server.ts
-const PUBLIC = new URL("../public/", import.meta.url);
-const INDEX = new URL("../public/index.html", import.meta.url);
-const MANIFEST = new URL("../public/.css-dev.json", import.meta.url);
+const DIST = new URL("../dist/", import.meta.url);
+const INDEX = new URL("../dist/index.html", import.meta.url);
+const MANIFEST = new URL("../dist/.css-dev.json", import.meta.url);
 
 function injectCss(html: string, css: string[]): string {
   if (!css.length) return html;
@@ -38,9 +38,9 @@ Bun.serve({
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return serveIndex();
     }
-    // estático da pasta public
+    // estático da pasta dist
     try {
-      const fileUrl = new URL("." + url.pathname, PUBLIC);
+      const fileUrl = new URL("." + url.pathname, DIST);
       const file = Bun.file(fileUrl);
       if (await file.exists()) return new Response(file);
       return new Response("Not found", { status: 404 });

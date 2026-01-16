@@ -1,11 +1,13 @@
 {
-  "name": "playground",
-  "version":"0.0.1",
+  "name": "slash-spa",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run scripts/dev.ts",
-    "build": "bun build src/client.ts --outdir public --splitting --format esm --minify"
+    "build:dev": "bun run scripts/dev.ts",
+    "build:prod": "bun run scripts/build.ts",
+    "start": "bun run src/server.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "slash": "workspace:*"

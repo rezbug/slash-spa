@@ -3,3 +3,6 @@ declare module "*.module.css" {
   export default classes;
 }
 
+// Flag de desenvolvimento definida pelo bundler
+declare const __DEV__: boolean;
+

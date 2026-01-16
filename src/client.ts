@@ -1,6 +1,12 @@
 // apps/playground/src/client.ts
-import { html, render, createSignal, Repeat } from "slash";
+import { html, render, createSignal } from "slash";
 import styles from "./styles.module.css";
+
+// Logs úteis apenas em desenvolvimento
+if (__DEV__) {
+  console.log("[DEV] App iniciando em modo desenvolvimento");
+  console.log("[DEV] Ambiente:", process.env.NODE_ENV);
+}
 
 type Todo = { id: number; text: string };
 
@@ -23,12 +29,13 @@ primary.subscribe((on) => {
 function add() {
   const text = name.get().trim();
   if (!text) return;
-  todos.set([...todos.get(), { id: nextId++, text }]);
+  const newTodo: Todo = { id: nextId++, text };
+  todos.set((prev) => [...prev, newTodo]);
   name.set("");
 }
 
 function remove(id: number) {
-  todos.set(todos.get().filter((t) => t.id !== id));
+  todos.set((prev) => prev.filter((t) => t.id !== id));
 }
 
 function App() {
@@ -53,18 +60,16 @@ function App() {
       </div>
 
       <ul class=${styles.row}>
-        <${Repeat} each=${todos} key=${(t: Todo) => t.id}>
-          ${ (t: Todo) => html`
-            <li class=${styles.todo}>
-              <span>${t.text}</span>
-              <button class=${styles.rm} onClick=${() => remove(t.id)}>x</button>
-            </li>
-          `}
-        </${Repeat}>
+        ${todos.map((t: Todo) => html`
+          <li class=${styles.todo}>
+            <span>${t.text}</span>
+            <button class=${styles.rm} onClick=${() => remove(t.id)}>x</button>
+          </li>
+        `)}
       </ul>
     </section>
   `;
 }
 
-render(document.getElementById("app")!, html`<${App} />`);
+render(html`<${App} />`, document.getElementById("app")!);
 
