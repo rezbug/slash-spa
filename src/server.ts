@@ -43,9 +43,11 @@ Bun.serve({
       const fileUrl = new URL("." + url.pathname, DIST);
       const file = Bun.file(fileUrl);
       if (await file.exists()) return new Response(file);
-      return new Response("Not found", { status: 404 });
+      // SPA fallback: retorna index.html para rotas não encontradas
+      return serveIndex();
     } catch {
-      return new Response("Not found", { status: 404 });
+      // SPA fallback: retorna index.html em caso de erro
+      return serveIndex();
     }
   }
 });

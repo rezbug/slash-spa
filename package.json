@@ -4,17 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:dev": "bun run scripts/dev.ts",
-    "build:prod": "bun run scripts/build.ts",
+    "dev": "bun run scripts/dev.ts",
+    "build": "bun run scripts/build.ts",
     "start": "bun run src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@biomejs/biome": "^2.3.11",
     "slash": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "playwright": "^1.57.0",
     "typescript": "^5.6.2"
   }
 }
-
