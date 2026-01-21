@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, beforeAll, mock } from "bun:test";
+import { describe, test, expect, beforeEach } from "bun:test";
 import {
   taskStore,
   addTask,
@@ -10,47 +10,37 @@ import {
   clearAllTasks,
 } from "./tasks";
 import { TaskStatus } from "../types/task";
+import type { Task } from "../types/task";
 
-// Mock localStorage for Node.js environment
-class LocalStorageMock {
-  private store: Map<string, string> = new Map();
+// Mock localStorage for tests
+const localStorageMock = (() => {
+  let store: Record<string, string> = {};
+  return {
+    getItem: (key: string) => store[key] || null,
+    setItem: (key: string, value: string) => {
+      store[key] = value.toString();
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
+  };
+})();
 
-  getItem(key: string): string | null {
-    return this.store.get(key) || null;
-  }
-
-  setItem(key: string, value: string): void {
-    this.store.set(key, value);
-  }
-
-  removeItem(key: string): void {
-    this.store.delete(key);
-  }
-
-  clear(): void {
-    this.store.clear();
-  }
-
-  get length(): number {
-    return this.store.size;
-  }
-
-  key(index: number): string | null {
-    return Array.from(this.store.keys())[index] || null;
-  }
-}
+// Override localStorage in global scope
+Object.defineProperty(globalThis, "localStorage", {
+  value: localStorageMock,
+  writable: true,
+  configurable: true,
+});
 
 describe("Task Store", () => {
-  beforeAll(() => {
-    // Setup localStorage mock for all tests
-    global.localStorage = new LocalStorageMock() as Storage;
-    global.window = { localStorage: global.localStorage } as any;
-  });
-
   beforeEach(() => {
     // Clear tasks before each test
     clearAllTasks();
-    // Clear localStorage
+    // Clear localStorage mock
     localStorage.clear();
   });
 
@@ -73,7 +63,7 @@ describe("Task Store", () => {
       expect(task.status).toBe(TaskStatus.Pending);
       expect(task.createdAt).toBeInstanceOf(Date);
       expect(task.updatedAt).toBeInstanceOf(Date);
-      expect(taskStore.tasks.get()).toHaveLength(1);
+      expect(taskStore.get().tasks).toHaveLength(1);
     });
 
     test("should add multiple tasks", () => {
@@ -83,7 +73,7 @@ describe("Task Store", () => {
       addTask({ title: "Task 3", description: "Description 3", status: TaskStatus.Completed });
 
       // Assert
-      expect(taskStore.tasks.get()).toHaveLength(3);
+      expect(taskStore.get().tasks).toHaveLength(3);
     });
   });
 
@@ -153,7 +143,7 @@ describe("Task Store", () => {
 
       // Assert
       expect(result).toBe(true);
-      expect(taskStore.tasks.get()).toHaveLength(0);
+      expect(taskStore.get().tasks).toHaveLength(0);
     });
 
     test("should return false for non-existent task", () => {
@@ -174,11 +164,11 @@ describe("Task Store", () => {
       deleteTask(task2.id);
 
       // Assert
-      const remaining = taskStore.tasks.get();
+      const remaining = taskStore.get().tasks;
       expect(remaining).toHaveLength(2);
-      expect(remaining.find((t) => t.id === task1.id)).toBeDefined();
-      expect(remaining.find((t) => t.id === task3.id)).toBeDefined();
-      expect(remaining.find((t) => t.id === task2.id)).toBeUndefined();
+      expect(remaining.find((t: Task) => t.id === task1.id)).toBeDefined();
+      expect(remaining.find((t: Task) => t.id === task3.id)).toBeDefined();
+      expect(remaining.find((t: Task) => t.id === task2.id)).toBeUndefined();
     });
   });
 
@@ -213,8 +203,8 @@ describe("Task Store", () => {
     test("should return tasks sorted by updatedAt in descending order", () => {
       // Arrange
       const task1 = addTask({ title: "Task 1", description: "Desc 1", status: TaskStatus.Pending });
-      const task2 = addTask({ title: "Task 2", description: "Desc 2", status: TaskStatus.Pending });
-      const task3 = addTask({ title: "Task 3", description: "Desc 3", status: TaskStatus.Pending });
+      addTask({ title: "Task 2", description: "Desc 2", status: TaskStatus.Pending });
+      addTask({ title: "Task 3", description: "Desc 3", status: TaskStatus.Pending });
 
       // Update task1 to make it more recent
       updateTask(task1.id, { title: "Task 1 Updated" });
@@ -306,7 +296,7 @@ describe("Task Store", () => {
       clearAllTasks();
 
       // Assert
-      expect(taskStore.tasks.get()).toHaveLength(0);
+      expect(taskStore.get().tasks).toHaveLength(0);
     });
   });
 

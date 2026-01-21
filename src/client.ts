@@ -1,5 +1,4 @@
-import { html, render } from "slash";
-import { Router, Route } from "slash/router";
+import { html, render, createRouter, Router } from "slash";
 import { Dashboard } from "./pages/Dashboard";
 import { Tasks } from "./pages/Tasks";
 import { TaskEdit } from "./pages/TaskEdit";
@@ -11,16 +10,21 @@ if (__DEV__) {
   console.log("[DEV] Ambiente:", process.env.NODE_ENV);
 }
 
+// Create router with routes
+const router = createRouter({
+  routes: [
+    { path: "/", component: () => Dashboard() },
+    { path: "/tasks", component: () => Tasks() },
+    { path: "/tasks/new", component: () => TaskNew() },
+    { path: "/tasks/:id", component: (state) => TaskEdit({ id: state.params.id }) },
+    { path: "/404", component: () => NotFound() },
+  ],
+  mode: "history",
+  fallback: "/404",
+});
+
 function App() {
-  return Router({
-    children: () => html`
-      <${Route} path="/" component=${Dashboard} />
-      <${Route} path="/tasks" component=${Tasks} />
-      <${Route} path="/tasks/new" component=${TaskNew} />
-      <${Route} path="/tasks/:id" component=${TaskEdit} />
-      <${Route} path="*" component=${NotFound} />
-    `
-  });
+  return html`<${Router} router=${router} />`;
 }
 
 render(html`<${App} />`, document.getElementById("app")!);

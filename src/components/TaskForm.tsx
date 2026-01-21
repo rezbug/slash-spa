@@ -10,6 +10,10 @@ type TaskFormProps = {
 };
 
 export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProps) {
+  // Desabilitar tracking automático para este componente
+  // pois gerenciamos a reatividade manualmente via watch
+  (globalThis as any).__SLASH_TRACK_STATE__ = undefined;
+
   const formState = createState({
     title: initialData?.title || "",
     description: initialData?.description || "",
@@ -21,13 +25,14 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
   });
 
   function validate(): boolean {
+    const state = formState.get();
     const errors = {
       title: "",
       description: "",
     };
 
-    const title = formState.title.get().trim();
-    const description = formState.description.get().trim();
+    const title = state.title.trim();
+    const description = state.description.trim();
 
     if (!title) {
       errors.title = "Título é obrigatório";
@@ -41,7 +46,7 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
       errors.description = "Descrição deve ter no mínimo 10 caracteres";
     }
 
-    formState.set((prev) => ({ ...prev, errors }));
+    formState.set({ ...state, errors });
 
     return !errors.title && !errors.description;
   }
@@ -49,16 +54,55 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
   function handleSubmit(e: Event) {
     e.preventDefault();
 
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
 
+    const state = formState.get();
     const data: TaskFormData = {
-      title: formState.title.get().trim(),
-      description: formState.description.get().trim(),
-      status: formState.status.get(),
+      title: state.title.trim(),
+      description: state.description.trim(),
+      status: state.status,
     };
 
     onSubmit(data);
   }
+
+  // Criando elementos reativos para exibir erros
+  const titleErrorElement = html`<span class=${styles.error}></span>` as HTMLElement;
+  const descriptionErrorElement = html`<span class=${styles.error}></span>` as HTMLElement;
+
+  // Função para atualizar erros
+  const updateErrors = (state: { title: string; description: string; status: TaskStatus; errors: { title: string; description: string } }) => {
+    titleErrorElement.textContent = state.errors.title;
+    descriptionErrorElement.textContent = state.errors.description;
+  };
+
+  // Watch para atualizar erros quando o estado mudar
+  formState.watch(updateErrors);
+
+  // Handler para input do título
+  const handleTitleInput = (e: Event) => {
+    const value = (e.target as HTMLInputElement).value;
+    const prev = formState.get();
+    formState.set({ ...prev, title: value, errors: { ...prev.errors, title: "" } });
+  };
+
+  // Handler para input da descrição
+  const handleDescriptionInput = (e: Event) => {
+    const value = (e.target as HTMLTextAreaElement).value;
+    const prev = formState.get();
+    formState.set({ ...prev, description: value, errors: { ...prev.errors, description: "" } });
+  };
+
+  // Handler para mudança de status
+  const handleStatusChange = (e: Event) => {
+    const value = (e.target as HTMLSelectElement).value as TaskStatus;
+    const prev = formState.get();
+    formState.set({ ...prev, status: value });
+  };
+
+  const initialState = formState.get();
 
   return html`
     <form class=${styles.form} onSubmit=${handleSubmit}>
@@ -68,17 +112,11 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
           type="text"
           id="title"
           class=${styles.input}
-          value=${formState.title}
-          onInput=${(e: Event) => {
-            const value = (e.target as HTMLInputElement).value;
-            formState.set((prev) => ({ ...prev, title: value, errors: { ...prev.errors, title: "" } }));
-          }}
+          value=${initialState.title}
+          onInput=${handleTitleInput}
           placeholder="Digite o título da tarefa"
         />
-        ${() => {
-          const error = formState.errors.get().title;
-          return error ? html`<span class=${styles.error}>${error}</span>` : null;
-        }}
+        ${titleErrorElement}
       </div>
 
       <div class=${styles.formGroup}>
@@ -86,18 +124,12 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
         <textarea
           id="description"
           class=${styles.textarea}
-          value=${formState.description}
-          onInput=${(e: Event) => {
-            const value = (e.target as HTMLTextAreaElement).value;
-            formState.set((prev) => ({ ...prev, description: value, errors: { ...prev.errors, description: "" } }));
-          }}
+          value=${initialState.description}
+          onInput=${handleDescriptionInput}
           placeholder="Digite a descrição da tarefa"
           rows="5"
         ></textarea>
-        ${() => {
-          const error = formState.errors.get().description;
-          return error ? html`<span class=${styles.error}>${error}</span>` : null;
-        }}
+        ${descriptionErrorElement}
       </div>
 
       <div class=${styles.formGroup}>
@@ -105,11 +137,8 @@ export function TaskForm({ mode, initialData, onSubmit, onCancel }: TaskFormProp
         <select
           id="status"
           class=${styles.select}
-          value=${formState.status}
-          onChange=${(e: Event) => {
-            const value = (e.target as HTMLSelectElement).value as TaskStatus;
-            formState.set((prev) => ({ ...prev, status: value }));
-          }}
+          value=${initialState.status}
+          onChange=${handleStatusChange}
         >
           <option value=${TaskStatus.Pending}>Pendente</option>
           <option value=${TaskStatus.InProgress}>Em Progresso</option>

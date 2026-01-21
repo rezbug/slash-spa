@@ -8,13 +8,17 @@
     "build": "bun run scripts/build.ts",
     "start": "bun run src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test": "bun test --preload ./tests/setup.ts src/",
+    "test:e2e": "playwright test",
+    "test:all": "bun run test && bun run test:e2e"
   },
   "dependencies": {
     "@biomejs/biome": "^2.3.11",
     "slash": "workspace:*"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^20.3.3",
+    "@playwright/test": "^1.57.0",
     "@types/bun": "latest",
     "playwright": "^1.57.0",
     "typescript": "^5.6.2"

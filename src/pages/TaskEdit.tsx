@@ -1,5 +1,4 @@
 import { html } from "slash";
-import { Link, router } from "slash/router";
 import { TaskForm } from "../components/TaskForm";
 import { getTaskById, updateTask } from "../store/tasks";
 import { TaskFormData } from "../types/task";
@@ -15,7 +14,7 @@ export function TaskEdit({ id }: { id: string }) {
           <h1>404</h1>
           <h2>Tarefa não encontrada</h2>
           <p>A tarefa que você está procurando não existe.</p>
-          <${Link} to="/tasks" class=${styles.btnPrimary}>Voltar para Tarefas</${Link}>
+          <a href="/tasks" class=${styles.btnPrimary}>Voltar para Tarefas</a>
         </div>
       </div>
     `;
@@ -23,11 +22,11 @@ export function TaskEdit({ id }: { id: string }) {
 
   function handleSubmit(data: TaskFormData) {
     updateTask(id, data);
-    router.navigate("/tasks");
+    window.location.href = "/tasks";
   }
 
   function handleCancel() {
-    router.navigate("/tasks");
+    window.location.href = "/tasks";
   }
 
   return html`
@@ -35,8 +34,8 @@ export function TaskEdit({ id }: { id: string }) {
       <div class=${styles.header}>
         <h1>Editar Tarefa</h1>
         <div class=${styles.nav}>
-          <${Link} to="/" class=${styles.navLink}>Dashboard</${Link}>
-          <${Link} to="/tasks" class=${styles.navLink}>Tarefas</${Link}>
+          <a href="/" class=${styles.navLink}>Dashboard</a>
+          <a href="/tasks" class=${styles.navLink}>Tarefas</a>
         </div>
       </div>
 

@@ -1,5 +1,4 @@
 import { html } from "slash";
-import { Link } from "slash/router";
 import styles from "../styles/tasks.module.css";
 
 export function NotFound() {
@@ -15,7 +14,7 @@ export function NotFound() {
         <p>A página que você está procurando não existe.</p>
         <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
           <button onClick=${goBack} class=${styles.btnSecondary}>Voltar</button>
-          <${Link} to="/" class=${styles.btnPrimary}>Ir para Dashboard</${Link}>
+          <a href="/" class=${styles.btnPrimary}>Ir para Dashboard</a>
         </div>
       </div>
     </div>

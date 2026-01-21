@@ -35,9 +35,9 @@ export const taskStore = createState({
   tasks: loadFromStorage(),
 });
 
-// Subscribe to changes and persist to localStorage
-taskStore.tasks.subscribe((tasks) => {
-  saveToStorage(tasks);
+// Watch changes and persist to localStorage
+taskStore.watch((state: { tasks: Task[] }) => {
+  saveToStorage(state.tasks);
 });
 
 export function addTask(data: TaskFormData): Task {
@@ -50,17 +50,19 @@ export function addTask(data: TaskFormData): Task {
     updatedAt: new Date(),
   };
 
-  taskStore.set((prev) => ({
+  const prev = taskStore.get();
+  taskStore.set({
     ...prev,
     tasks: [...prev.tasks, newTask],
-  }));
+  });
 
   return newTask;
 }
 
 export function updateTask(id: string, data: Partial<TaskFormData>): Task | null {
-  const tasks = taskStore.tasks.get();
-  const index = tasks.findIndex((t) => t.id === id);
+  const state = taskStore.get();
+  const tasks = state.tasks;
+  const index = tasks.findIndex((t: Task) => t.id === id);
 
   if (index === -1) return null;
 
@@ -73,68 +75,100 @@ export function updateTask(id: string, data: Partial<TaskFormData>): Task | null
   const newTasks = [...tasks];
   newTasks[index] = updatedTask;
 
-  taskStore.set((prev) => ({
-    ...prev,
+  taskStore.set({
+    ...state,
     tasks: newTasks,
-  }));
+  });
 
   return updatedTask;
 }
 
 export function deleteTask(id: string): boolean {
-  const tasks = taskStore.tasks.get();
-  const filtered = tasks.filter((t) => t.id !== id);
+  const state = taskStore.get();
+  const tasks = state.tasks;
+  const filtered = tasks.filter((t: Task) => t.id !== id);
 
   if (filtered.length === tasks.length) return false;
 
-  taskStore.set((prev) => ({
-    ...prev,
+  taskStore.set({
+    ...state,
     tasks: filtered,
-  }));
+  });
 
   return true;
 }
 
 export function getTaskById(id: string): Task | null {
-  const tasks = taskStore.tasks.get();
-  return tasks.find((t) => t.id === id) || null;
+  const tasks = taskStore.get().tasks;
+  return tasks.find((t: Task) => t.id === id) || null;
 }
 
 export function getRecentTasks(limit: number = 5): Task[] {
-  const tasks = taskStore.tasks.get();
+  const tasks = taskStore.get().tasks;
   return [...tasks]
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
     .slice(0, limit);
 }
 
 export function getTaskSummary(): TaskSummary {
-  const tasks = taskStore.tasks.get();
+  const tasks = taskStore.get().tasks;
 
   return {
     total: tasks.length,
-    pending: tasks.filter((t) => t.status === TaskStatus.Pending).length,
-    inProgress: tasks.filter((t) => t.status === TaskStatus.InProgress).length,
-    completed: tasks.filter((t) => t.status === TaskStatus.Completed).length,
+    pending: tasks.filter((t: Task) => t.status === TaskStatus.Pending).length,
+    inProgress: tasks.filter((t: Task) => t.status === TaskStatus.InProgress).length,
+    completed: tasks.filter((t: Task) => t.status === TaskStatus.Completed).length,
   };
 }
 
-// Computed reactive values for reactive rendering
-export const taskSummary = taskStore.tasks.map((tasks): TaskSummary => ({
-  total: tasks.length,
-  pending: tasks.filter((t) => t.status === TaskStatus.Pending).length,
-  inProgress: tasks.filter((t) => t.status === TaskStatus.InProgress).length,
-  completed: tasks.filter((t) => t.status === TaskStatus.Completed).length,
-}));
+export function getTotalTasks(): number {
+  return taskStore.get().tasks.length;
+}
 
-export const recentTasks = taskStore.tasks.map((tasks) =>
-  [...tasks]
-    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-    .slice(0, 5)
+export function getPendingTasks(): number {
+  return taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.Pending).length;
+}
+
+export function getInProgressTasks(): number {
+  return taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.InProgress).length;
+}
+
+export function getCompletedTasks(): number {
+  return taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.Completed).length;
+}
+
+// Helper to create computed reactive from store
+function createComputed<T>(compute: () => T) {
+  const state = createState({ value: compute() });
+
+  // Watch taskStore and update computed value
+  taskStore.watch(() => {
+    state.set({ value: compute() });
+  });
+
+  // Return reactive-compatible object
+  return {
+    get: () => state.get().value,
+    subscribe: (fn: (v: T) => void) => state.watch((s: { value: T }) => fn(s.value)),
+  };
+}
+
+// Computed reactive states for Dashboard
+export const totalTasks = createComputed(() => taskStore.get().tasks.length);
+export const pendingTasks = createComputed(() =>
+  taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.Pending).length
+);
+export const inProgressTasks = createComputed(() =>
+  taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.InProgress).length
+);
+export const completedTasks = createComputed(() =>
+  taskStore.get().tasks.filter((t: Task) => t.status === TaskStatus.Completed).length
 );
 
 export function clearAllTasks() {
-  taskStore.set((prev) => ({
+  const prev = taskStore.get();
+  taskStore.set({
     ...prev,
     tasks: [],
-  }));
+  });
 }

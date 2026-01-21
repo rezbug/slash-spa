@@ -17,9 +17,16 @@ const MANIFEST = join(DIST, ".css-dev.json");
 const resolveSlashSourcePlugin: BunPlugin = {
   name: "resolve-slash-source",
   setup(build) {
+    // Resolve "slash" para o source
     build.onResolve({ filter: /^slash$/ }, () => {
       return {
         path: resolve(import.meta.dir, "../../slash/src/index.ts"),
+      };
+    });
+    // Resolve "slash/router" para o source
+    build.onResolve({ filter: /^slash\/router$/ }, () => {
+      return {
+        path: resolve(import.meta.dir, "../../slash/src/router/index.ts"),
       };
     });
   },

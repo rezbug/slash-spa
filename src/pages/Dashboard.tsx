@@ -1,6 +1,5 @@
-import { html, Repeat } from "slash";
-import { Link } from "slash/router";
-import { taskSummary, recentTasks } from "../store/tasks";
+import { html } from "slash";
+import { totalTasks, pendingTasks, inProgressTasks, completedTasks, taskStore } from "../store/tasks";
 import { TaskStatus } from "../types/task";
 import styles from "../styles/tasks.module.css";
 
@@ -31,8 +30,13 @@ function getStatusClass(status: TaskStatus): string {
 }
 
 export function Dashboard() {
-  const summary = taskSummary.get();
-  const tasks = recentTasks.get();
+  // Usar .get() para ter dados estáticos no componente
+  // Com a API atual de slash, componentes não re-renderizam automaticamente
+  const allTasks = taskStore.get().tasks;
+
+  const recentTasks = [...allTasks]
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .slice(0, 5);
 
   return html`
     <div class=${styles.container}>
@@ -43,43 +47,37 @@ export function Dashboard() {
       <div class=${styles.summary}>
         <div class=${styles.summaryCard}>
           <h3>Total</h3>
-          <div class="count">${taskSummary.map(s => s.total)}</div>
+          <div class="count">${totalTasks}</div>
         </div>
         <div class=${styles.summaryCard}>
           <h3>Pendentes</h3>
-          <div class="count">${taskSummary.map(s => s.pending)}</div>
+          <div class="count">${pendingTasks}</div>
         </div>
         <div class=${styles.summaryCard}>
           <h3>Em Progresso</h3>
-          <div class="count">${taskSummary.map(s => s.inProgress)}</div>
+          <div class="count">${inProgressTasks}</div>
         </div>
         <div class=${styles.summaryCard}>
           <h3>Concluídas</h3>
-          <div class="count">${taskSummary.map(s => s.completed)}</div>
+          <div class="count">${completedTasks}</div>
         </div>
       </div>
 
       <div class=${styles.recentTasks}>
         <h2>Tarefas Recentes</h2>
 
-        ${recentTasks.map(taskList => {
-          if (taskList.length === 0) {
-            return html`
+        ${recentTasks.length === 0
+          ? html`
               <div class=${styles.empty}>
                 <h3>Nenhuma tarefa cadastrada</h3>
                 <p>Comece criando sua primeira tarefa!</p>
-                <${Link} to="/tasks/new" class=${styles.btnPrimary}>Criar Tarefa</${Link}>
+                <a href="/tasks/new" class=${styles.btnPrimary}>Criar Tarefa</a>
               </div>
-            `;
-          }
-
-          return html`
-            <ul class=${styles.taskList}>
-              ${Repeat(
-                taskList,
-                (task) => task.id,
-                (task) => html`
-                  <li class=${styles.taskItem}>
+            `
+          : html`
+              <ul class=${styles.taskList}>
+                ${recentTasks.map((task) => html`
+                  <li class=${styles.taskItem} key=${task.id}>
                     <div class=${styles.taskInfo}>
                       <h3 class=${styles.taskTitle}>${task.title}</h3>
                       <p class=${styles.taskDescription}>${task.description}</p>
@@ -91,20 +89,18 @@ export function Dashboard() {
                       </div>
                     </div>
                     <div class=${styles.taskActions}>
-                      <${Link} to=${`/tasks/${task.id}`} class=${styles.btnEdit}>Editar</${Link}>
+                      <a href=${`/tasks/${task.id}`} class=${styles.btnEdit}>Editar</a>
                     </div>
                   </li>
-                `
-              )}
-            </ul>
-            <div style="margin-top: 20px;">
-              <${Link} to="/tasks" class=${styles.btnPrimary}>Ver Todas as Tarefas</${Link}>
-              <${Link} to="/tasks/new" class=${styles.btnSecondary} style="margin-left: 10px;">
-                Criar Nova Tarefa
-              </${Link}>
-            </div>
-          `;
-        })}
+                `)}
+              </ul>
+              <div style="margin-top: 20px;">
+                <a href="/tasks" class=${styles.btnPrimary}>Ver Todas as Tarefas</a>
+                <a href="/tasks/new" class=${styles.btnSecondary} style="margin-left: 10px;">
+                  Criar Nova Tarefa
+                </a>
+              </div>
+            `}
       </div>
     </div>
   `;
